@@ -20,6 +20,20 @@ Install NetExec first:
 pipx install netexec
 
 
+Install from npm
+------------------------
+
+fuckcode plugin add @nonfake/qwm-nxc-ad
+
+Or add the package to `~/.config/fuckcode/fuckcode.jsonc`
+(or a project `fuckcode.jsonc` / `opencode.jsonc`):
+
+"plugins": ["@nonfake/qwm-nxc-ad"]
+
+No global `npm install` is needed: FuckCode/OpenCode loads the
+package and provides `effect` and `@opencode/plugin`.
+
+
 Install from a clone
 ------------------------
 
