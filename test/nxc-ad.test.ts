@@ -132,6 +132,27 @@ describe("loadSettings", () => {
     expect(settings.enabled).toBe(false)
     expect(settings.scope).toEqual({ domains: [], cidrs: [] })
   })
+
+  test("project config overrides the global scope", () => {
+    const globalDir = fs.mkdtempSync(path.join(os.tmpdir(), "nxc-global-"))
+    const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), "nxc-project-"))
+    try {
+      fs.writeFileSync(
+        path.join(globalDir, "fuckcode.jsonc"),
+        `{ "pentest": { "enabled": true, "scope": { "domains": ["corp.local"], "cidrs": ["10.10.0.0/24"] } } }`,
+      )
+      fs.writeFileSync(
+        path.join(projectDir, "fuckcode.jsonc"),
+        `{ "pentest": { "enabled": true, "scope": { "domains": [], "cidrs": ["127.0.0.0/8"] }, "evidenceDir": "${projectDir}/evidence" } }`,
+      )
+      const settings = loadSettings({ configDir: globalDir, home: globalDir, projectDir })
+      expect(settings.scope).toEqual({ domains: [], cidrs: ["127.0.0.0/8"] })
+      expect(settings.evidenceDir).toBe(path.join(projectDir, "evidence"))
+    } finally {
+      fs.rmSync(globalDir, { recursive: true, force: true })
+      fs.rmSync(projectDir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe("writeEvidence", () => {

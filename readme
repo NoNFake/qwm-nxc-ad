@@ -41,7 +41,8 @@ Restart FuckCode. The plugin loads from source, so edits apply after a restart.
 Scope
 ------------------------
 
-Scope is read from the same config file:
+Scope is read from the global config and from `fuckcode.jsonc` in the
+project directory and its parents; the nearest file wins:
 
 "pentest": {
   "enabled": true,

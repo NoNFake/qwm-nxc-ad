@@ -51,6 +51,7 @@ const CONTEXT_PROMPT =
 export default Plugin.define({
   id: "nxc-ad",
   effect: Effect.fn(function* (ctx) {
+    const projectDir = ctx.location?.project?.directory
     yield* ctx.tool.transform((editor) => {
       editor.add({
         name: "nxc_run",
@@ -63,7 +64,7 @@ export default Plugin.define({
         execute: (input) =>
           Effect.tryPromise({
             try: async () => {
-              const settings = loadSettings()
+              const settings = loadSettings({ projectDir })
               if (!settings.enabled) {
                 throw new Error(
                   `pentest mode is disabled; set pentest.enabled=true in ${settings.configPath ?? "the FuckCode config"}`,

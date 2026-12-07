@@ -25,36 +25,67 @@ export function configDirectory(env: NodeJS.ProcessEnv = process.env, home = os.
   return env.OPENCODE_CONFIG_DIR || path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "fuckcode")
 }
 
-/** Reads pentest.enabled / pentest.scope from the global FuckCode config. */
-export function loadSettings(input: { configDir?: string; home?: string; env?: NodeJS.ProcessEnv } = {}): Settings {
+function findConfig(directory: string): string | undefined {
+  return CONFIG_NAMES.map((name) => path.join(directory, name)).find((file) => fs.existsSync(file))
+}
+
+function configChain(input: { configDir?: string; home?: string; env?: NodeJS.ProcessEnv; projectDir?: string }): string[] {
   const env = input.env ?? process.env
   const home = input.home ?? os.homedir()
-  const directory = input.configDir ?? configDirectory(env, home)
-  const configPath = CONFIG_NAMES.map((name) => path.join(directory, name)).find((file) => fs.existsSync(file))
+  const dirs = [input.configDir ?? configDirectory(env, home)]
+  if (input.projectDir) {
+    let current = path.resolve(input.projectDir)
+    const chain: string[] = []
+    for (;;) {
+      chain.push(current)
+      const parent = path.dirname(current)
+      if (parent === current) break
+      current = parent
+    }
+    for (const dir of chain.reverse()) if (!dirs.includes(dir)) dirs.push(dir)
+  }
+  return dirs
+}
 
-  let pentest: Record<string, unknown> | undefined
-  if (configPath) {
+/** Reads pentest.enabled / pentest.scope from the global config and project configs. */
+export function loadSettings(
+  input: { configDir?: string; home?: string; env?: NodeJS.ProcessEnv; projectDir?: string } = {},
+): Settings {
+  const env = input.env ?? process.env
+  const home = input.home ?? os.homedir()
+  let enabled = false
+  let domains: string[] = []
+  let cidrs: string[] = []
+  let evidenceDir = path.join(env.OPENCODE_TEST_HOME ?? home, ".fuckcode", "pentest-evidence")
+  let configPath: string | undefined
+
+  for (const directory of configChain(input)) {
+    const file = findConfig(directory)
+    if (!file) continue
+    configPath = file
     let parsed: unknown
     try {
-      parsed = Bun.JSONC.parse(fs.readFileSync(configPath, "utf8"))
+      parsed = Bun.JSONC.parse(fs.readFileSync(file, "utf8"))
     } catch (error) {
-      throw new Error(`cannot parse ${configPath}: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(`cannot parse ${file}: ${error instanceof Error ? error.message : String(error)}`)
     }
     const value = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>).pentest : undefined
-    if (value && typeof value === "object") pentest = value as Record<string, unknown>
+    if (!value || typeof value !== "object") continue
+    const pentest = value as Record<string, unknown>
+    if (typeof pentest.enabled === "boolean") enabled = pentest.enabled
+    if (pentest.scope !== undefined && typeof pentest.scope === "object") {
+      const rawScope = pentest.scope as Record<string, unknown>
+      domains = strings(rawScope.domains)
+        .map((domain) => domain.trim().toLowerCase().replace(/\.$/, ""))
+        .filter(Boolean)
+      cidrs = strings(rawScope.cidrs).filter((cidr) => parseCidr(cidr) !== undefined)
+    }
+    if (typeof pentest.evidenceDir === "string" && pentest.evidenceDir.trim()) {
+      evidenceDir = path.resolve(pentest.evidenceDir)
+    }
   }
 
-  const rawScope = pentest?.scope && typeof pentest.scope === "object" ? (pentest.scope as Record<string, unknown>) : {}
-  const domains = strings(rawScope.domains)
-    .map((domain) => domain.trim().toLowerCase().replace(/\.$/, ""))
-    .filter(Boolean)
-  const cidrs = strings(rawScope.cidrs).filter((cidr) => parseCidr(cidr) !== undefined)
-  const evidenceDir =
-    typeof pentest?.evidenceDir === "string" && pentest.evidenceDir.trim()
-      ? path.resolve(pentest.evidenceDir)
-      : path.join(env.OPENCODE_TEST_HOME ?? home, ".fuckcode", "pentest-evidence")
-
-  return { enabled: pentest?.enabled === true, scope: { domains, cidrs }, evidenceDir, configPath }
+  return { enabled, scope: { domains, cidrs }, evidenceDir, configPath }
 }
 
 function strings(value: unknown): string[] {
