@@ -4,6 +4,10 @@
   "description": "NetExec (nxc) Active Directory enumeration for FuckCode / OpenCode",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NoNFake/qwm-nxc-ad.git"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/index.ts"

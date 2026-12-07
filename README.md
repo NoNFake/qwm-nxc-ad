@@ -1,4 +1,4 @@
-nxc-ad
+qwm-nxc-ad
 ------------------------
 
 [!] Read first
@@ -23,17 +23,17 @@ pipx install netexec
 Install from a clone
 ------------------------
 
-git clone https://github.com/NoNFake/nxc-ad-plugin.git
-cd nxc-ad-plugin
+git clone https://github.com/NoNFake/qwm-nxc-ad.git
+cd qwm-nxc-ad
 bun install
 
 Add the plugin directory to `~/.config/fuckcode/fuckcode.jsonc`:
 
-"plugin": ["/absolute/path/to/nxc-ad-plugin"]
+"plugin": ["/absolute/path/to/qwm-nxc-ad"]
 
 On newer OpenCode builds the key is `plugins`:
 
-"plugins": ["/absolute/path/to/nxc-ad-plugin"]
+"plugins": ["/absolute/path/to/qwm-nxc-ad"]
 
 Restart FuckCode. The plugin loads from source, so edits apply after a restart.
 
